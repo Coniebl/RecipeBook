@@ -1,33 +1,24 @@
 import React from 'react';
 import './App.css';
-import {createBrowserRouter, Router, RouterProvider} from "react-router-dom";
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import Home from './pages/Home';
 import MainNavigation from './components/MainNavigation';
-import axios, { all } from 'axios';
-import { AddFoodRecipe } from './pages/AddFoodRecipe';
-
-const getAllRecipes = async () => {
-  try {
-    const response = await axios.get('http://localhost:5000/recipe');
-    return response.data; // Return the fetched data
-  } catch (error) {
-    console.error("Error fetching recipes:", error);
-    throw error; 
-  }
-};
+import AddFoodRecipe from './pages/AddFoodRecipe';
 
 const router = createBrowserRouter([
-  {path: "/", element:<MainNavigation />, children: [
-    {path: "/", element: <Home />, loader: getAllRecipes},
-    {path: "/myRecipe", element: <Home />},
-    {path: "/favRecipe", element: <Home />},
-    {path: "/addRecipe", element: <AddFoodRecipe />},
-]}
+  {
+    path: '/',
+    element: <MainNavigation />,
+    children: [
+      { path: '/', element: <Home /> },
+      { path: '/myRecipe', element: <Home /> },
+      { path: '/favRecipe', element: <Home /> },
+      { path: '/addRecipe', element: <AddFoodRecipe /> },
+      { path: '/editRecipe/:id', element: <AddFoodRecipe /> },
+    ],
+  },
 ]);
+
 export default function App() {
-  return (
-    <>
-    <RouterProvider router={router}></RouterProvider>
-    </>
-  );
+  return <RouterProvider router={router} />;
 }

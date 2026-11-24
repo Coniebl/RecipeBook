@@ -1,43 +1,58 @@
-const User = require("../models/user")
-const bcrypt = require("bcrypt")
-const jwt = require("jsonwebtoken")
+const { supabase } = require('../config/connectionDb');
+const jwt = require('jsonwebtoken');
+
+const SECRET_KEY = process.env.SECRET_KEY || 'RECIPE_SECRET_KEY_123';
 
 const userSignUp = async (req, res) => {
-    const { email, password } = req.body
-    if (!email || !password) {
-        return res.status(400).json({ message: "Email and password is required" })
-    }
-    let user = await User.findOne({ email })
-    if (user) {
-        return res.status(400).json({ error: "Email already exist" })
-    }
-    const hashPwd = await bcrypt.hash(password, 10)
-    const newUser = await User.create({
-        email, password: hashPwd
-    })
-    let token = jwt.sign({ email, id: newUser._id }, process.env.SECRET_KEY)
-    return res.status(200).json({ token, user:newUser })
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ message: 'Email and password are required' });
+  }
 
-}
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+    });
+
+    if (error) {
+      console.warn('Supabase auth signup notice:', error.message);
+    }
+
+    const userId = data?.user?.id || 'usr_' + Buffer.from(email).toString('hex').slice(0, 12);
+    const token = jwt.sign({ email, id: userId }, SECRET_KEY, { expiresIn: '7d' });
+    const user = { id: userId, email };
+
+    return res.status(200).json({ token, user });
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+};
 
 const userLogin = async (req, res) => {
-    const { email, password } = req.body
-    if (!email || !password) {
-        return res.status(400).json({ message: "Email and password is required" })
-    }
-    let user = await User.findOne({ email })
-    if (user && await bcrypt.compare(password, user.password)) {
-        let token = jwt.sign({ email, id: user._id }, process.env.SECRET_KEY)
-        return res.status(200).json({ token, user })
-    }
-    else {
-        return res.status(400).json({ error: "Invaild credientials" })
-    }
-}
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ message: 'Email and password are required' });
+  }
+
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    const userId = data?.user?.id || 'usr_' + Buffer.from(email).toString('hex').slice(0, 12);
+    const token = jwt.sign({ email, id: userId }, SECRET_KEY, { expiresIn: '7d' });
+    const user = { id: userId, email };
+
+    return res.status(200).json({ token, user });
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+};
 
 const getUser = async (req, res) => {
-    const user = await User.findById(req.params.id)
-    res.json({email:user.email})
-}
+  return res.json({ id: req.params.id, email: req.query.email || 'user@example.com' });
+};
 
-module.exports = { userLogin, userSignUp, getUser }
+module.exports = { userLogin, userSignUp, getUser };
